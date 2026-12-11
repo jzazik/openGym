@@ -6,6 +6,7 @@ import { durationSheet } from './DurationWheel.jsx'
 import { Button } from './ui.jsx'
 import Icon from './Icon.jsx'
 import { SeasonDeco } from './Seasonal.jsx'
+import { realign, settleViewport } from '../lib/viewport-guard.js'
 
 const clock = sec => Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0')
 
@@ -102,10 +103,15 @@ export default function RestTimer() {
   const actsRef = useRef(null)
   const skipFits = useSkipFits(actsRef, [!!timer && !work, t('Skip'), t('Dismiss')])
   // The page keeps room at its bottom for the bar (index.css body.resting), so the last set and
-  // the Finish button can scroll clear of it.
+  // the Finish button can scroll clear of it. Mounting the bar on the same tap that blurred a
+  // set input on iOS can also leave `#timer` anchored to the old keyboard top until realigned.
   useEffect(() => {
     document.body.classList.toggle('resting', !!on)
-    return () => document.body.classList.remove('resting')
+    const cancelSettle = on ? settleViewport() : null
+    return () => {
+      cancelSettle?.()
+      document.body.classList.remove('resting')
+    }
   }, [!!on])
   // The count-in's "3", "2", "1", "Go!", read out politely. Always in the page, in the same place,
   // so it is not a new region each time the bar changes from count-in to hold (a screen reader
@@ -161,7 +167,7 @@ export default function RestTimer() {
   // rest's own buttons (which keep their places: Pause, +15 s and Skip are the chain's for a rest).
   const autoNext = !timer.ready && timer.autoNext
   return <>{say}
-    <div id="timer" data-tour="rest" style={{ '--rest-p': pct / 100 }} className={'rest' + (timer.paused ? ' paused' : '') + (timer.kind === 'switch' ? ' switch' : '') + (timer.ready ? ' ready' : '') + (autoNext ? ' auto' : '')}>
+    <div id="timer" data-tour="rest" onAnimationEnd={() => realign()} style={{ '--rest-p': pct / 100 }} className={'rest' + (timer.paused ? ' paused' : '') + (timer.kind === 'switch' ? ' switch' : '') + (timer.ready ? ' ready' : '') + (autoNext ? ' auto' : '')}>
       <div className="bar" aria-hidden="true"><i style={{ transform: `scaleX(${pct / 100})` }} /></div>
       <SeasonDeco spot="rest-timer" workout />
       <button type="button" className="tclock" onClick={adjustRestSheet}

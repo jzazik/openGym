@@ -634,16 +634,22 @@ h4.sec{
 /* A warning under a settings row reads at subtitle size: a sentence, not a row title. */
 .lrow.backup-lost .lrow-t{font-size:var(--fs-footnote);line-height:1.3;color:var(--label-2);letter-spacing:0}
 /* The Stats exercise name gets its own line so long names cannot run into the title.
-   Two columns only — label/value on the left, chevron on the right — so this is for rows
-   WITHOUT an icon. `.lrow-i` is not placed here; on a row that has one it would auto-place
-   into the grid and push the layout around. Give it a leading column before using this
-   anywhere else. */
+   Rows without an icon use two columns (label/value + chevron); rows with an icon
+   (Equipment profile on Home and RoutineEdit) add a leading icon column so `.lrow-i`
+   sits beside the title/value instead of wrapping onto a third row underneath them. */
 .lrow.lrow-stack-value{
   display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;
 }
 .lrow.lrow-stack-value .lrow-m{grid-column:1;grid-row:1}
 .lrow.lrow-stack-value .lrow-v{grid-column:1;grid-row:2;width:100%;max-width:none;text-align:start}
 .lrow.lrow-stack-value .lrow-c{grid-column:2;grid-row:1 / span 2;align-self:center}
+.lrow.lrow-stack-value:has(> .lrow-i){
+  grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;row-gap:2px;
+}
+.lrow.lrow-stack-value:has(> .lrow-i) > .lrow-i{grid-column:1;grid-row:1 / span 2;align-self:center}
+.lrow.lrow-stack-value:has(> .lrow-i) > .lrow-m{grid-column:2;grid-row:1}
+.lrow.lrow-stack-value:has(> .lrow-i) > .lrow-v{grid-column:2;grid-row:2}
+.lrow.lrow-stack-value:has(> .lrow-i) > .lrow-c{grid-column:3;grid-row:1 / span 2;align-self:center}
 /* an (i) before a row's control: painted small and dim so the control stays the loud thing,
    but with a finger-sized target like everything else — the padding is the hit area and the
    vertical negative margin keeps it from making the row taller. The horizontal ones pull the

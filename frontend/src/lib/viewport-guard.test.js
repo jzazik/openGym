@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect, vi } from 'vitest'
-import { installViewportGuard, realign, realignPinned, viewportDisplacement, keyboardOpen } from './viewport-guard.js'
+import { installViewportGuard, realign, realignPinned, viewportDisplacement, keyboardOpen, fixedBottomDisplaced, settleViewport } from './viewport-guard.js'
 
 function fakeWindow({ innerHeight = 800, vvHeight = 800, offsetTop = 0, pageTop = 0, scrollY = 0, active = null, bodyStyle = {}, scale = 1 } = {}) {
   const listeners = {}
@@ -114,5 +114,39 @@ describe('viewport guard', () => {
     w.fire(w.visualViewport, 'scroll')
     expect(w.scrollTo).not.toHaveBeenCalled()
     expect(typeof installViewportGuard({ visualViewport: null, document: {} })).toBe('function')
+  })
+
+  it('detects and resnaps a stranded bottom-docked #timer even when offsetTop is 0', () => {
+    const timerEl = {
+      style: { bottom: '' },
+      offsetHeight: 84,
+      getBoundingClientRect: () => ({ top: 320, bottom: 404, height: 84 }),
+    }
+    const w = fakeWindow({ innerHeight: 852, vvHeight: 852, offsetTop: 0, pageTop: 120, scrollY: 120 })
+    w.document.body.classList = { contains: c => c === 'no-tabbar' }
+    w.document.getElementById = id => (id === 'timer' ? timerEl : null)
+
+    expect(fixedBottomDisplaced(w)).toBe(true)
+    expect(realign(w)).toBe(true)
+    // Nudges by 1 px then restores scrollY so WebKit commits a scroll and re-anchors #timer
+    expect(w.scrollTo).toHaveBeenNthCalledWith(1, 0, 119)
+    expect(w.scrollTo).toHaveBeenNthCalledWith(2, 0, 120)
+    expect(timerEl.style.bottom).toBe('')
+  })
+
+  it('runs a late settle pass at 600 ms for slower iOS keyboard dismiss animations', () => {
+    vi.useFakeTimers()
+    const w = fakeWindow({ innerHeight: 852, vvHeight: 500, offsetTop: 0 })
+    const cancel = settleViewport(w)
+    expect(w.scrollTo).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(400)
+    expect(w.scrollTo).not.toHaveBeenCalled()
+    // Keyboard finishes closing after 400 ms and leaves displacement behind
+    w.visualViewport.height = 852
+    w.visualViewport.offsetTop = 210
+    vi.advanceTimersByTime(250)
+    expect(w.scrollTo).toHaveBeenCalledTimes(1)
+    cancel()
+    vi.useRealTimers()
   })
 })
